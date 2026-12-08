@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffb81c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="解Chur">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>解Chur DeChur</title>
+<meta name="claude:search" content="A clickable mobile app prototype for a Cantonese-first workplace stress self-help tool based on Acceptance and Commitment Therapy. You pick a work issue with Hong Kong slang options, choose values, write one small daily action with coaching questions, log it each day and track stress, well-being and graduation progress. A cartoon fishball mascot calms down as you progress; an admin tab switches language and settings.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, cheeky, kind — a Hong Kong street-snack stall that also cares about you.
+   IDEA: a fishball skewer stall: curry-gold fields, chilli-red sign accents, little paper tickets for actions.
+   PICTURE: the fishball mascot 魚蛋仔, frazzled and steaming when stress is high, cool and smiling when calm.
+   COLOUR and TYPE: curry gold dominant, deep soy ink, chilli red accent; Noto Sans HK 900 for the sign lettering.
+   LAYOUT: a phone-sized app on desktop, full screen on mobile; bottom tabs; one task per screen. */
+:root{color-scheme:light;--stage:#ffc42e;--blob:#ffd76a;--bg:#ffffff;--card:#fff6d9;--line:#f0dfae;--ink:#1f1a14;--mute:#6d6253;--gold:#ffb81c;--gold2:#e58e12;--red:#d93a22;--soft:#fff1c2;--ok:#1d7a46;--frame:#1f1a14;--sidei:#4a3500;--wa:#e7ddd0;--wamsg:#fff;--warep:#d9fdd3;--calno:#e9d8c7}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--stage:#2a1f0c;--blob:#3b2c12;--bg:#16120d;--card:#221b12;--line:#3a2f1f;--ink:#f7efe2;--mute:#b9ab95;--gold:#ffc845;--gold2:#f2a62e;--red:#ff6a4d;--soft:#2c2213;--ok:#5fd08d;--frame:#0b0906;--sidei:#e9d6ab;--wa:#1b2420;--wamsg:#24312b;--warep:#1f5c45;--calno:#3a2b22}}
+:root[data-theme=dark]{color-scheme:dark;--stage:#2a1f0c;--blob:#3b2c12;--bg:#16120d;--card:#221b12;--line:#3a2f1f;--ink:#f7efe2;--mute:#b9ab95;--gold:#ffc845;--gold2:#f2a62e;--red:#ff6a4d;--soft:#2c2213;--ok:#5fd08d;--frame:#0b0906;--sidei:#e9d6ab;--wa:#1b2420;--wamsg:#24312b;--warep:#1f5c45;--calno:#3a2b22}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;min-width:0}
+html{font-size:16px}html.big{font-size:18px}
+body{margin:0;background:var(--stage);color:var(--ink);font:1rem/1.55 "Noto Sans HK",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html.still *,html.still *::before,html.still *::after{animation:none!important;transition:none!important}
+</style>
+</head>
+<body>
+<style>
+.stage{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 12% 18%,var(--blob) 0 90px,transparent 91px),radial-gradient(circle at 88% 78%,var(--blob) 0 140px,transparent 141px),var(--stage)}
+.phone{width:min(400px,100%);height:min(860px,calc(100vh - 40px));background:var(--bg);border-radius:36px;box-shadow:0 30px 60px -20px rgba(60,30,0,.45),0 0 0 10px var(--frame);overflow:hidden;display:flex;flex-direction:column;position:relative}
+@media(max-width:500px){.stage{padding:0;display:block}.phone{width:100%;height:100vh;height:100dvh;border-radius:0;box-shadow:none;padding-top:env(safe-area-inset-top)}#nav{padding-bottom:env(safe-area-inset-bottom)}#ov .sheet{padding-bottom:calc(24px + env(safe-area-inset-bottom))}}
+.side{position:fixed;left:24px;bottom:24px;max-width:260px;font-size:13px;color:var(--sidei);display:none}
+@media(min-width:1000px){.side{display:block}}
+.side b{font-size:22px;font-weight:900;display:block;color:var(--ink)}
+#app{flex:1;overflow-y:auto;overflow-x:hidden;padding:18px max(18px,env(safe-area-inset-left)) 24px max(18px,env(safe-area-inset-right));scroll-behavior:smooth;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#nav{display:flex;border-top:1px solid var(--line);background:var(--bg)}
+#nav button{flex:1;border:0;background:none;padding:8px 0 10px;font-size:12px;color:var(--mute);display:grid;justify-items:center;gap:2px;min-height:56px;cursor:pointer}
+#nav button svg{width:22px;height:22px}
+#nav button.on{color:var(--red);font-weight:700}
+h1{font-size:28px;line-height:1.1;margin:0 0 8px;font-weight:900;text-wrap:balance}
+h2{font-size:20px;line-height:1.2;margin:0 0 10px;font-weight:900;text-wrap:balance}
+h3{font-size:16px;margin:0 0 6px;font-weight:700}
+p{margin:0 0 10px}.mute{color:var(--mute)}.small{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 18px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer;text-decoration:none}
+.btn.red{background:var(--red);color:#fff}.btn.ghost{background:none;color:var(--ink);border:1.5px solid var(--line)}.btn.full{width:100%}.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,.chip:focus-visible,#nav button:focus-visible,.opt:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+.chip{border:1.5px solid var(--line);background:var(--bg);border-radius:14px;padding:9px 12px;min-height:44px;cursor:pointer;text-align:left;line-height:1.3}
+.chip.on{border-color:var(--red);background:var(--soft);font-weight:700}
+.chip small{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.opt{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;padding:12px 14px;margin-bottom:8px;min-height:48px;cursor:pointer}
+.opt.on{border-color:var(--red);background:var(--soft);font-weight:700}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.brand{font-weight:900;font-size:22px;letter-spacing:.5px}.brand i{font-style:normal;color:var(--red)}
+.pill{font-size:12px;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.prog{height:6px;background:var(--line);border-radius:6px;margin:0 0 16px;overflow:hidden}.prog i{display:block;height:100%;background:var(--red);border-radius:6px;transition:width .3s}
+.back{border:0;background:none;color:var(--mute);padding:6px 0;margin-bottom:6px;cursor:pointer;min-height:40px}
+input[type=text],input[type=time],textarea,select{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;background:var(--bg);font-size:16px}
+textarea{min-height:70px;resize:vertical}
+input[type=range]{width:100%;accent-color:var(--red);height:32px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.stack2{display:grid;gap:8px}
+.note{font-size:12px;color:var(--mute);margin-top:6px}
+.hero{display:grid;grid-template-columns:120px 1fr;gap:10px;align-items:center;background:linear-gradient(160deg,var(--gold),var(--gold2));color:#2a1a05;border-radius:22px;padding:12px 14px;margin-bottom:12px}
+.bubble{background:#fff;color:#2a1a05;border-radius:16px 16px 16px 4px;padding:10px 12px;font-size:15px;font-weight:500;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.fb{display:block}.fb .steam path{animation:rise 2.2s ease-in-out infinite}.fb .steam path:nth-child(2){animation-delay:.5s}.fb .steam path:nth-child(3){animation-delay:1s}
+@keyframes rise{0%{opacity:0;transform:translateY(6px)}40%{opacity:.9}100%{opacity:0;transform:translateY(-8px)}}
+.bounce{animation:bounce .9s ease}@keyframes bounce{0%,100%{transform:translateY(0)}30%{transform:translateY(-16px)}60%{transform:translateY(0)}75%{transform:translateY(-6px)}}
+.ticket{background:var(--bg);border:2px dashed var(--gold2);border-radius:16px;padding:14px;margin-bottom:12px;position:relative}
+.ticket .lbl{position:absolute;top:-11px;left:14px;background:var(--red);color:#fff;font-size:12px;font-weight:700;padding:1px 10px;border-radius:999px}
+.plan{font-size:18px;font-weight:700;line-height:1.4;margin:6px 0 10px}
+.logbtns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.logbtns button{min-height:54px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-weight:700;cursor:pointer;line-height:1.2;padding:6px}
+.logbtns button.on{background:var(--red);border-color:var(--red);color:#fff}
+.wa{background:var(--wa);border-radius:16px;padding:12px}
+.wa .msg{background:var(--wamsg);border-radius:4px 14px 14px 14px;padding:9px 11px;font-size:14px;max-width:92%}
+.wa .hd{font-size:12px;color:var(--mute);margin-bottom:6px;display:flex;justify-content:space-between}
+.wa .rep{display:flex;gap:6px;margin-top:8px;justify-content:flex-end;flex-wrap:wrap}
+.wa .rep button{background:var(--warep);border:0;border-radius:12px;padding:8px 12px;min-height:40px;cursor:pointer;font-size:14px}
+.dots{display:flex;gap:6px;margin:6px 0}.dots i{width:30px;height:30px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-style:normal;font-size:11px;color:var(--mute)}
+.dots i.d{background:var(--gold)}.dots i.p{background:linear-gradient(90deg,var(--gold) 50%,var(--line) 50%)}.dots i.t{outline:2px solid var(--red)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.cal i{aspect-ratio:1;border-radius:8px;background:var(--line);font-style:normal}
+.cal i.d{background:var(--gold2)}.cal i.p{background:var(--gold);opacity:.6}.cal i.n{background:var(--calno)}.cal i.f{background:transparent;border:1px dashed var(--line)}
+.meter{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center}
+.crit{list-style:none;padding:0;margin:8px 0 0}.crit li{display:grid;grid-template-columns:24px 1fr;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.crit b.y{color:var(--ok)}.crit b.n{color:var(--mute)}.crit b.w{color:var(--red)}
+.fig{position:relative;height:170px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.bars .r{display:grid;grid-template-columns:52px 1fr 40px;gap:8px;align-items:center;font-size:13px;margin:5px 0}
+.bars .r span:nth-child(2){height:12px;background:var(--line);border-radius:6px;overflow:hidden}.bars .r span:nth-child(2) i{display:block;height:100%;background:var(--gold2)}
+.bars .r span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px 4px;border-top:1px solid var(--line);text-align:left}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sec{font-size:13px;font-weight:700;color:var(--red);margin:18px 0 8px}
+.set{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.set label{flex:1}.set .seg{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.seg button{border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 10px;min-height:40px;cursor:pointer;font-size:14px}.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sw{width:52px;height:30px;border-radius:999px;border:0;background:var(--line);position:relative;cursor:pointer;flex:none}.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}.sw.on{background:var(--red)}.sw.on::after{left:25px}
+.hot{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:14px}.hot a{color:var(--red);font-weight:900;text-decoration:none;white-space:nowrap}
+.ladder{list-style:none;padding:0;margin:0;counter-reset:s}.ladder li{position:relative;padding:10px 0 10px 40px;border-top:1px solid var(--line)}.ladder li::before{counter-increment:s;content:counter(s,decimal);position:absolute;left:0;top:10px;width:28px;height:28px;border-radius:50%;background:var(--gold);display:grid;place-items:center;font-weight:900;color:#2a1a05}
+#ov{position:absolute;inset:0;background:rgba(20,12,0,.45);display:none;align-items:flex-end;z-index:5}
+#ov.show{display:flex}
+#ov .sheet{background:var(--bg);width:100%;max-height:88%;overflow-y:auto;border-radius:24px 24px 0 0;padding:20px 18px 24px}
+.ai{border-left:4px solid var(--red);padding-left:10px}
+.tag{display:inline-block;font-size:11px;font-weight:700;color:var(--red);border:1px solid var(--red);border-radius:6px;padding:0 6px;margin-left:6px;vertical-align:middle}
+.scale-q{font-size:19px;font-weight:700;line-height:1.35;margin:4px 0 14px}
+</style>
+<div class="stage">
+  <div class="side"><b>解Chur · DeChur</b>Clickable MVP prototype, works offline in the browser. Sample content; scale wording is illustrative. Use the 管理 / Admin tab to switch language and try the demo tools. On iPhone, open this link in the Claude app or Safari.</div>
+  <div class="phone" id="phone">
+    <main id="app" aria-live="polite"><p style="padding:40px 0;text-align:center">解Chur 載入中…</p></main>
+    <nav id="nav" hidden></nav>
+    <div id="ov" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+  </div>
+</div>
+<script>
+{
+const KEY='dechur.v1';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const fresh=()=>({v:1,set:{lang:'yue',slang:true,size:'m',theme:'auto',motion:true,mascot:true,channel:'wa',time:'08:45',wday:0,quiet:true,weather:true,quick:true,ai:true,streak:'flex',scores:'bands'},onb:{step:0},prof:null,logs:{},weekly:[],full:[],start:Date.now(),off:0,tab:'today',coach:false,ready:false});
+let S;try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
+S.set=Object.assign(fresh().set,S.set||{});
+let touched=false;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const T=(y,z,e)=>S.set.lang==='en'?e:S.set.lang==='zh'?(z??y):y;
+const brand=()=>S.set.lang==='en'?'De<i>Chur</i>':'解<i>Chur</i>';
+const brandTxt=()=>S.set.lang==='en'?'DeChur':'解Chur';
+const day=()=>Math.max(0,Math.floor((Date.now()-S.start)/864e5)+S.off);
+let AI=null;
+/* standalone: no external accounts or AI services; suggestions use on-device rules */
+
+/* ---------- data ---------- */
+const CATS=[
+{s:'做到隻狗咁',p:'工作量與節奏',ef:'Drowning in work',ep:'Workload and pace',l2:[['OT 到變社畜','長時間加班','Long overtime'],['deadline 追到喘唔到氣','死線太緊','Tight deadlines'],['一個人做三份工','身兼多職','Doing three jobs at once'],['放咗工都要 on call','下班後仍要回覆訊息','Always on after hours'],['份工太深','工作太複雜','Work is too complex']]},
+{s:'完全話唔到事',p:'控制權與自主',ef:'Zero say, zero vibes',ep:'Control and autonomy',l2:[['被 micro 到窒息','被過度管控','Micromanaged'],['大材小用','能力未被善用','Skills under-used'],['時間表由人話晒事','無法決定工作時間','No say in my schedule'],['做咩都要先問','事事要審批','Need approval for everything']]},
+{s:'老細好難頂',p:'上司',ef:'My boss is giving chaos',ep:'Manager',l2:[['朝令夕改','指示經常改變','Instructions keep changing'],['得個講字','只說不支援','All talk, no support'],['做好冇人讚，做錯即刻俾人鬧','只有出錯才被注意','Only noticed when I mess up'],['偏心','上司偏心','Favouritism'],['職場 PUA','被上司操控','Manipulative boss']]},
+{s:'同事唔夾',p:'同事與團隊',ef:'Team said “you’re on your own”',ep:'Colleagues and team',l2:[['孤軍作戰','缺乏同事支援','No help from peers'],['WFH 好孤單','遙距工作感孤立','Isolated working remotely'],['小圈子','團隊有小圈子','Cliques'],['食死貓 / 孭鑊','代人受過','Blamed for others’ mistakes'],['搶功','功勞被搶','Credit stolen'],['old seafood 蝦新人','資深同事欺負新人','Veterans pick on newcomers']]},
+{s:'辦公室政治',p:'衝突與行為',ef:'Office drama season',ep:'Conflict and behaviour',l2:[['篤背脊','被人背後中傷','Backstabbing'],['長期嗌交','長期衝突','Ongoing conflict'],['欺凌或騷擾','欺凌或騷擾','Bullying or harassment',1],['歧視','歧視','Discrimination',1]]},
+{s:'唔知自己做緊咩',p:'角色清晰度',ef:'Main character in the wrong movie',ep:'Role clarity',l2:[['JD 寫一樣做另一樣','職責與職位不符','Duties don’t match my job'],['兩個老細兩把聲','多方指令互相矛盾','Conflicting demands'],['乜都要識乜都要做','職責範圍不清','Everything is my job'],['第一次帶 team 好大壓力','初任主管壓力大','New to managing a team']]},
+{s:'公司成日變',p:'轉變與不確定',ef:'Plot twist every Monday',ep:'Change and uncertainty',l2:[['restructure 人心惶惶','公司重組','Restructuring'],['新老細新規矩','新上司新制度','New boss, new rules'],['AI 搶飯碗','擔心被 AI 取代','AI and my job'],['新 system 學到傻','新系統難適應','New systems to learn']]},
+{s:'人工追唔上通脹',p:'職位保障與薪酬',ef:'Cost of living said no',ep:'Security and pay',l2:[['驚俾人炒魷魚','擔心被裁','Fear of layoff'],['合約 / freelance 冇保障','合約或自由工作缺保障','Contract or freelance insecurity'],['付出同回報唔成正比','付出與回報不相稱','Effort not rewarded'],['供樓交租壓力','住屋開支壓力','Housing costs']]},
+{s:'冇自己生活',p:'工作與生活平衡',ef:'Work ate my life',ep:'Work–life balance',l2:[['夾心人：湊仔 + 照顧父母','同時照顧子女和父母','Caring for kids and parents'],['攰到癲都冇時間瞓','缺乏休息時間','No time to rest'],['北上通勤好攰','跨境通勤疲累','Cross-border commute'],['屋企人對份工有期望','家人對工作的期望','Family expectations']]},
+{s:'職涯迷失中',p:'職涯方向',ef:'Lowkey wanna quit',ep:'Career direction',l2:[['升職冇望','晉升無望','Stuck, no promotion'],['想轉工又唔敢 / 想裸辭','想轉工但猶豫','Want to leave but scared'],['唔知自己想做咩','不清楚職涯方向','Unsure what I want'],['返工好似坐監','工作缺乏意義','Work feels meaningless'],['想躺平又唔甘心','在躺平與拼搏之間掙扎','Torn between coasting and striving'],['諗緊退休後做咩','規劃退休生活','Planning for retirement'],['覺得年紀大俾人睇小','感到因年齡被忽視','Overlooked because of age']]},
+{s:'其他，等我講',p:'其他',ef:'Something else',ep:'Other',l2:[]}];
+const AGES=[['z','18–27','Gen Z'],['y','28–43','Gen Y'],['x','44–59','Gen X'],['s','60+','60+']];
+const QUICK={z:[[7,2],[5,0],[2,2],[9,1],[0,3]],y:[[0,0],[8,0],[9,0],[6,2],[2,0]],x:[[6,0],[8,0],[9,6],[5,3],[8,1]],s:[[9,5],[9,6],[6,3],[9,3],[8,1]]};
+const VALUES=[['發揮所長','Use my strengths'],['學習成長','Keep learning'],['自主話事','Autonomy'],['創意','Creativity'],['被認可','Recognition'],['帶領他人','Leading others'],['幫助他人','Helping others'],['做個好隊友','Being a good teammate'],['公平正直','Fairness and integrity'],['穩定安全','Stability'],['家庭與健康','Family and health'],['意義與貢獻','Meaning and contribution']];
+const catL=i=>{const c=CATS[i];return S.set.lang==='en'?(S.set.slang?c.ef:c.ep):(S.set.slang?c.s:c.p)};
+const catSub=i=>{const c=CATS[i];return S.set.lang==='en'?(S.set.slang?c.ep:''):(S.set.slang?c.p:'')};
+const l2L=(i,j)=>{const x=CATS[i].l2[j];if(!x)return '';return S.set.lang==='en'?x[2]:(S.set.slang&&!x[3]?x[0]:x[1])};
+const valL=i=>S.set.lang==='en'?VALUES[i][1]:VALUES[i][0];
+const CTRL=[['我搞得掂','大部分可以改變','Mostly'],['搞得掂一半','部分可以改變','Partly'],['話唔到事','幾乎無法改變','Hardly at all']];
+const ctrlL=i=>S.set.lang==='en'?CTRL[i][2]:(S.set.slang?CTRL[i][0]:CTRL[i][1]);
+
+/* scales: wording is illustrative for the prototype */
+const SC={
+ phq:{st:['過去兩星期，你有多經常受以下問題困擾？','Over the last 2 weeks, how often have you been bothered by:'],o:[['完全沒有',0],['幾天',1],['一半以上日子',2],['幾乎每天',3]],oe:['Not at all','Several days','More than half the days','Nearly every day'],
+  it:[['感到緊張、不安或煩躁','Feeling nervous, anxious or on edge'],['不能停止或控制憂慮','Not being able to stop or control worrying'],['做事時提不起勁或沒有樂趣','Little interest or pleasure in doing things'],['感到心情低落、沮喪或絕望','Feeling down, depressed or hopeless']]},
+ pss:{st:['過去一個月，你有多經常……','In the last month, how often have you…'],o:[['從不',0],['幾乎從不',1],['有時',2],['頗常',3],['非常常',4]],oe:['Never','Almost never','Sometimes','Fairly often','Very often'],
+  it:[['覺得無法控制生活中重要的事情？','felt unable to control the important things in your life?'],['對自己處理個人問題的能力感到有信心？','felt confident about your ability to handle personal problems?',1],['覺得事情的發展順你的意？','felt that things were going your way?',1],['覺得困難堆積如山，無法克服？','felt difficulties were piling up so high that you could not overcome them?']]},
+ who:{st:['過去兩星期……','Over the last 2 weeks…'],o:[['所有時間',5],['大部分時間',4],['超過一半時間',3],['少於一半時間',2],['偶爾',1],['從來沒有',0]],oe:['All of the time','Most of the time','More than half of the time','Less than half of the time','Some of the time','At no time'],
+  it:[['我感到快樂、心情舒暢','I have felt cheerful and in good spirits'],['我感到平靜和放鬆','I have felt calm and relaxed'],['我感到活躍和精力充沛','I have felt active and vigorous'],['我醒來時感到清新、休息充足','I woke up feeling fresh and rested'],['我的日常生活充滿令我感興趣的事','My daily life has been filled with things that interest me']]}};
+const QLIST=[...SC.phq.it.map((x,i)=>['phq',i]),...SC.pss.it.map((x,i)=>['pss',i]),...SC.who.it.map((x,i)=>['who',i])];
+const scoreOf=(k,arr)=>arr.reduce((a,v,i)=>a+(SC[k].it[i][2]?4-v:v),0);
+
+const Q1=[['一星期有兩日準時收工','每週兩天準時下班','Leave on time twice a week'],['同老細講得出口','能夠與上司坦白溝通','Speak up with my boss'],['瞓得好啲','睡得更好','Sleep better'],['收工後少啲諗住份工','下班後少想工作','Think about work less after hours']];
+const QCH=[['寫低今日最重要嘅三件事','寫下今天最重要的三件事','write my top 3 tasks for the day'],['喺 1:1 問老細今個星期邊樣優先','在一對一會議問上司本週優先次序','ask my boss which task comes first this week'],['晚上 9 點後唔覆工作訊息','晚上 9 點後不回覆工作訊息','not reply to work messages after 9pm'],['約一位同事食飯傾吓','約一位同事吃飯聊聊','have lunch with one colleague']];
+const QAC=[['留意個念頭，同自己講「我留意到我有個諗法……」','覺察念頭，對自己說「我留意到我有一個想法……」','notice the thought and say “I’m having the thought that…”'],['慢慢呼吸三次，留意身體邊度繃緊','慢慢呼吸三次，留意身體哪裡繃緊','take 3 slow breaths and notice where my body is tense'],['做一件同我價值有關嘅細事','做一件與我價值有關的小事','do one small thing that fits my values'],['寫低感受，畀佢一個名','寫下感受並為它命名','write the feeling down and give it a name']];
+const Q3O=[['臨時加嘢','臨時加工作','Last-minute work'],['太攰唔記得','太累忘記了','Too tired, I forget'],['老細唔理解','上司不理解','My boss doesn’t get it'],['情緒一嚟就頂唔順','情緒一來就撐不住','Feelings take over']];
+const Q3T=[['改做兩分鐘版本','改做兩分鐘版本','do a 2-minute version'],['第二日再試','第二天再試','try again tomorrow'],['搵人傾吓','找人聊聊','talk to someone'],['帶住唔舒服照做','帶著不適照樣去做','do it anyway, discomfort and all']];
+const CUES=[['朝早開電腦時','早上開電腦時','when I open my laptop in the morning'],['食完晏之後','午飯後','after lunch'],['搭港鐵時','乘港鐵時','on the MTR'],['收工前','下班前','before I clock off']];
+const tx=a=>S.set.lang==='en'?a[2]:S.set.lang==='zh'?a[1]:a[0];
+
+/* ---------- mascot ---------- */
+let fbn=0;
+function fishball(mood,size=110,cls=''){
+  if(!S.set.mascot)return '';
+  const id='g'+(++fbn);
+  const eyes=mood===0?'<path d="M44 58q6-7 12 0M64 58q6-7 12 0" stroke="#3a2205" stroke-width="3.5" fill="none" stroke-linecap="round"/>':mood===1?'<circle cx="50" cy="58" r="4" fill="#3a2205"/><circle cx="70" cy="58" r="4" fill="#3a2205"/>':'<path d="M44 52l10 4M76 52l-10 4" stroke="#3a2205" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="61" r="3.6" fill="#3a2205"/><circle cx="70" cy="61" r="3.6" fill="#3a2205"/>';
+  const mouth=mood===0?'<path d="M50 72q10 9 20 0" stroke="#3a2205" stroke-width="3.5" fill="none" stroke-linecap="round"/>':mood===1?'<path d="M52 74h16" stroke="#3a2205" stroke-width="3.5" stroke-linecap="round"/>':'<path d="M49 76q4-4 7 0t7 0t7 0" stroke="#3a2205" stroke-width="3" fill="none" stroke-linecap="round"/>';
+  const blush=mood===0?'<ellipse cx="40" cy="68" rx="6" ry="3.5" fill="#ff8a6b" opacity=".7"/><ellipse cx="80" cy="68" rx="6" ry="3.5" fill="#ff8a6b" opacity=".7"/>':'';
+  const steam=mood===2?'<g class="steam" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".9"><path d="M42 14q-5 6 0 12t0 12"/><path d="M60 8q-5 6 0 12t0 12"/><path d="M78 14q-5 6 0 12t0 12"/></g><path d="M93 44q4 8 0 11q-4-3 0-11z" fill="#7cc8ff"/>':mood===1?'<g class="steam" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"><path d="M60 12q-4 5 0 10t0 10"/></g>':'';
+  return `<svg class="fb ${cls}" viewBox="0 0 120 150" width="${size}" height="${size*1.25}" role="img" aria-label="${esc(T('魚蛋仔','魚蛋仔','Fishball buddy'))}"><defs><radialGradient id="${id}" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#ffd166"/><stop offset=".55" stop-color="#f4a11d"/><stop offset="1" stop-color="#c96f0c"/></radialGradient></defs><rect x="57" y="96" width="6" height="52" rx="3" fill="#c9965a"/><ellipse cx="60" cy="104" rx="30" ry="5" fill="#000" opacity=".12"/>${steam}<circle cx="60" cy="64" r="40" fill="url(#${id})"/><ellipse cx="46" cy="44" rx="12" ry="7" fill="#fff" opacity=".45" transform="rotate(-25 46 44)"/><circle cx="82" cy="80" r="3" fill="#b5600a" opacity=".5"/><circle cx="34" cy="84" r="2.4" fill="#b5600a" opacity=".5"/><circle cx="72" cy="94" r="2" fill="#b5600a" opacity=".5"/>${eyes}${blush}${mouth}</svg>`;
+}
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+function recentStress(n=7){const d=day(),v=[];for(let i=d;i>d-n&&i>=0;i--){const l=S.logs[i];if(l&&l.stress!=null)v.push(l.stress)}return avg(v)}
+function mood(){const r=recentStress();const b=S.prof?S.prof.bother:6;const x=r??b;return x>=6.5?2:x>=4?1:0}
+
+/* ---------- icons ---------- */
+const IC={today:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="11" r="7"/><path d="M12 18v4"/></svg>',prog:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',help:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z"/></svg>',admin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'};
+
+/* ---------- settings ---------- */
+const startTheme=document.documentElement.dataset.theme||'';
+function applySet(){
+  const r=document.documentElement;
+  r.classList.toggle('big',S.set.size==='l');
+  r.classList.toggle('still',!S.set.motion);
+  if(S.set.theme==='auto'){if(startTheme)r.dataset.theme=startTheme;else delete r.dataset.theme}else r.dataset.theme=S.set.theme;
+  r.lang=S.set.lang==='en'?'en':'zh-HK';
+  document.title=S.set.lang==='en'?'DeChur':'解Chur';
+}
+
+/* ---------- onboarding ---------- */
+const O=()=>S.onb;
+const STEPS=13;
+function bar(){return `<div class="prog" aria-hidden="true"><i style="width:${Math.round(O().step/(STEPS-1)*100)}%"></i></div>`}
+function backBtn(to){return `<button class="back" data-go="${to}">‹ ${T('返轉頭','返回','Back')}</button>`}
+function onb(){
+  const o=O(),st=o.step;let h='';o.values=o.values||[];o.l2=o.l2||[];
+  if(st===0){
+    h=`<div style="text-align:center;padding-top:10px"><div class="brand" style="font-size:44px">${brand()}</div><p class="mute">${T('返工壓力，每日一分鐘搞掂佢','職場壓力，每天一分鐘處理','Work stress, handled — one minute a day')}</p><div style="display:flex;justify-content:center;margin:10px 0">${fishball(2,150,'bounce')}</div>
+    <p>${T('我係魚蛋仔。今日好 chur？一齊慢慢冷靜落嚟，向住你想去嘅方向行。','我是魚蛋仔。今天很累？我們一起慢慢冷靜下來，朝你想去的方向前進。','I’m Fishball. Feeling the chur today? Let’s cool down together and move toward what matters to you.')}</p>
+    <div class="chips" style="justify-content:center">${[['yue','粵語'],['zh','書面中文'],['en','English']].map(l=>`<button class="chip ${S.set.lang===l[0]?'on':''}" data-lang="${l[0]}">${l[1]}</button>`).join('')}</div>
+    <button class="btn red full" data-go="1">${T('開始（約 4 分鐘）','開始（約 4 分鐘）','Start (about 4 minutes)')}</button>
+    <p class="note">${T('自助工具，唔係診斷或者治療。','自助工具，不是診斷或治療。','A self-help tool, not diagnosis or treatment.')}</p></div>`;
+  }else if(st===1){
+    h=`${bar()}${backBtn(0)}<h2>${T('講少少關於你','先了解一下你','A bit about you')}</h2>
+    <h3>${T('年齡','年齡','Age')}</h3><div class="chips">${AGES.map(a=>`<button class="chip ${o.age===a[0]?'on':''}" data-age="${a[0]}">${a[1]}<small>${a[2]}</small></button>`).join('')}</div>
+    <h3>${T('你嘅角色','你的角色','Your role')}</h3><div class="chips">${[['m','主管／經理','主管／經理','Manager'],['e','員工','員工','Team member'],['f','自由工作／合約','自由工作／合約','Freelance / contract']].map(r=>`<button class="chip ${o.role===r[0]?'on':''}" data-role="${r[0]}">${tx(r.slice(1))}</button>`).join('')}</div>
+    <div class="card small"><label class="row" style="align-items:flex-start;gap:10px"><input type="checkbox" id="cons" ${o.cons?'checked':''} style="width:22px;height:22px;flex:none;accent-color:var(--red)"><span>${T('我同意解Chur 收集我嘅自評資料，只用嚟幫我追蹤進度。資料唔會俾僱主或者第三方。','我同意解Chur 收集我的自評資料，只用於追蹤我的進度。資料不會提供給僱主或第三方。','I agree DeChur may store my self-ratings only to track my progress. Nothing is shared with my employer or third parties.')}</span></label></div>
+    <button class="btn red full" data-go="2" ${o.age&&o.role&&o.cons?'':'disabled'}>${T('下一步','下一步','Next')}</button>`;
+  }else if(st===2){
+    const qp=QUICK[o.age||'y'];
+    h=`${bar()}${backBtn(1)}<h2>${T('最近邊樣嘢最 chur？','最近最大的壓力是甚麼？','What’s been the most chur lately?')}</h2>
+    ${S.set.quick?`<p class="mute small">${T('同你年紀相若嘅人常揀：','與你年齡相近的人常選：','People your age often pick:')}</p><div class="stack2">${qp.map(([c,j])=>`<button class="opt" data-qp="${c},${j}">${esc(l2L(c,j))}<br><span class="small mute">${esc(catL(c))}</span></button>`).join('')}</div>`:''}
+    <button class="btn ghost full" style="margin:6px 0 14px" data-all="1">${o.showAll?T('收起','收起','Hide'):T('睇晒全部類別','查看全部類別','See all categories')}</button>
+    ${o.showAll?`<div class="stack2">${CATS.map((c,i)=>`<button class="opt" data-cat="${i}">${esc(catL(i))}${catSub(i)?`<br><span class="small mute">${esc(catSub(i))}</span>`:''}</button>`).join('')}</div>`:''}
+    <div class="card"><h3>${T('或者一句講晒','或者用一句話說明','Or tell me in one line')}</h3><textarea id="free" maxlength="200" placeholder="${esc(T('例如：老細成日半夜 WhatsApp 我','例如：上司經常深夜傳訊息給我','e.g. My boss messages me late every night'))}">${esc(o.free||'')}</textarea><button class="btn full" style="margin-top:8px" data-classify="1">${T('幫我分類','幫我分類','Sort it for me')}</button>${o.guess?`<div class="ai" style="margin-top:10px"><p class="small">${T('系統估：','系統估計：','Best guess:')} <b>${esc(catL(o.guess.c))}</b>${o.guess.j!=null?' · '+esc(l2L(o.guess.c,o.guess.j)):''}</p><div class="row"><button class="btn red" data-accept="1">${T('啱喇','正確','That’s it')}</button><button class="btn ghost" data-all="1">${T('唔啱，自己揀','不對，自己選','Not quite')}</button></div></div>`:''}</div>`;
+  }else if(st===3){
+    const c=CATS[o.cat];
+    h=`${bar()}${backBtn(2)}<h2>${esc(catL(o.cat))}</h2><p class="mute">${T('具體係邊樣？最多揀兩個。','具體是哪一方面？最多選兩項。','Which part exactly? Pick up to two.')}</p>
+    ${c.l2.length?`<div class="stack2">${c.l2.map((x,j)=>`<button class="opt ${o.l2.includes(j)?'on':''}" data-l2="${j}">${esc(l2L(o.cat,j))}</button>`).join('')}</div>`:''}
+    <h3 style="margin-top:12px">${T('想補充？（可選）','想補充嗎？（可選）','Anything to add? (optional)')}</h3><textarea id="free2" maxlength="200">${esc(o.free||'')}</textarea>
+    <button class="btn red full" style="margin-top:10px" data-go="4" ${o.l2.length||!c.l2.length?'':'disabled'}>${T('下一步','下一步','Next')}</button>`;
+  }else if(st===4){
+    const serious=o.l2.some(j=>CATS[o.cat].l2[j]&&CATS[o.cat].l2[j][3]);
+    h=`${bar()}${backBtn(o.fromQuick?2:3)}<h2>${T('你可以改變幾多？','你可以改變多少？','How much of this can you change?')}</h2>
+    <p class="small mute">${esc(catL(o.cat))}${o.l2.length?' · '+o.l2.map(j=>esc(l2L(o.cat,j))).join('、'):''}</p>
+    <div class="stack2">${CTRL.map((x,i)=>`<button class="opt ${o.ctrl===i?'on':''}" data-ctrl="${i}">${esc(ctrlL(i))}</button>`).join('')}</div>
+    <h3 style="margin-top:14px">${T('有幾煩？','有多困擾？','How much is it bugging you?')} <b id="bv">${o.bother??5}</b>/10</h3>
+    <input type="range" min="0" max="10" value="${o.bother??5}" id="bother" aria-label="bother">
+    <div class="row small mute"><span>${T('冇事','沒有影響','Fine')}</span><span style="text-align:center">${T('有啲煩','有些困擾','Annoying')}</span><span style="text-align:right">${T('頂唔順','難以承受','Can’t take it')}</span></div>
+    ${serious?`<div class="card small" style="margin-top:12px"><b>${T('呢類情況唔應該一個人頂。','這類情況不應獨自承受。','You shouldn’t have to handle this alone.')}</b> ${T('可以考慮向人力資源部、平等機會委員會或者勞工處查詢，同時用解Chur 嘅技巧照顧自己。','可考慮向人力資源部、平等機會委員會或勞工處查詢，同時用解Chur 的技巧照顧自己。','Consider HR, the Equal Opportunities Commission or the Labour Department, and use DeChur skills to look after yourself meanwhile.')}</div>`:''}
+    <button class="btn red full" style="margin-top:12px" data-go="5" ${o.ctrl!=null?'':'disabled'}>${T('下一步','下一步','Next')}</button>`;
+  }else if(st===5){
+    const qi=o.qi||0,[k,i]=QLIST[qi],sc=SC[k],en=S.set.lang==='en';
+    const ans=(o.sc&&o.sc[k]&&o.sc[k][i]);
+    h=`${bar()}<button class="back" data-qback="1">‹ ${T('返轉頭','返回','Back')}</button><p class="small mute">${T('快速檢查','快速檢查','Quick check')} ${qi+1}/${QLIST.length}</p>
+    <p class="mute">${esc(en?sc.st[1]:sc.st[0])}</p><p class="scale-q">${esc(en?sc.it[i][1]:sc.it[i][0])}</p>
+    ${sc.o.map((x,n)=>`<button class="opt ${ans===x[1]?'on':''}" data-ans="${x[1]}">${esc(en?sc.oe[n]:x[0])}</button>`).join('')}
+    <p class="note">${T('原型示範字眼；正式版會用已驗證嘅中文版本。','原型示範字眼；正式版本將使用已驗證的中文版本。','Prototype wording; the live version will use validated wording.')}</p>`;
+  }else if(st===6){
+    h=`${bar()}${backBtn(5)}<h2>${T('你嘅北極星：揀 3 個你重視嘅','你的北極星：選出 3 個你重視的價值','Your north star: pick 3 things you care about')}</h2>
+    <p class="mute small">${T('價值係方向，唔係終點。','價值是方向，不是終點。','Values are a direction, not a finish line.')}</p>
+    <div class="chips">${VALUES.map((v,i)=>`<button class="chip ${o.values.includes(i)?'on':''}" data-val="${i}">${esc(valL(i))}</button>`).join('')}</div>
+    <h3>${T('90 日目標（可以遲啲先填）','90 日目標（可稍後填寫）','90-day goal (can fill in later)')}</h3><input type="text" id="goal" maxlength="120" value="${esc(o.goal||'')}" placeholder="${esc(T('例如：3 月前帶一次客戶簡報','例如：3 月前主持一次客戶簡報','e.g. Lead one client presentation by March'))}">
+    <button class="btn red full" style="margin-top:12px" data-go="7" ${o.values.length===3?'':'disabled'}>${T('下一步','下一步','Next')} (${o.values.length}/3)</button>`;
+  }else if(st===7){
+    h=`${bar()}${S.coach?`<button class="back" data-cancelcoach="1">‹ ${T('取消','取消','Cancel')}</button>`:backBtn(6)}<p class="pill">${T('教練問題','教練問題','Coach')} 1/4</p><h2 style="margin-top:8px">${T('如果四個星期後好咗兩成，你會留意到乜嘢唔同？','如果四星期後改善了兩成，你會留意到甚麼不同？','If this got 20% better in 4 weeks, what would you notice?')}</h2>
+    <div class="chips">${Q1.map((x,i)=>`<button class="chip ${o.q1===tx(x)?'on':''}" data-q1="${esc(tx(x))}">${esc(tx(x))}</button>`).join('')}</div>
+    <input type="text" id="q1t" maxlength="120" value="${esc(o.q1||'')}" placeholder="${esc(T('或者自己寫','或自行填寫','Or write your own'))}">
+    <button class="btn red full" style="margin-top:12px" data-go="8" ${o.q1?'':'disabled'}>${T('下一步','下一步','Next')}</button>`;
+  }else if(st===8){
+    const list=o.ctrl===2?QAC:o.ctrl===0?QCH:[QCH[0],QCH[2],QAC[0],QAC[1]];
+    h=`${bar()}${backBtn(7)}<p class="pill">${T('教練問題','教練問題','Coach')} 2/4</p><h2 style="margin-top:8px">${o.ctrl===2?T('件事仲喺度嘅時候，你可以點樣照顧自己、或者做返啲你重視嘅事？','當事情仍在時，你可以如何照顧自己，或做一些你重視的事？','While this is still here, how could you look after yourself or act on your values?'):T('今個星期，有乜嘢細細件、你自己控制到嘅事？','這星期有甚麼你能掌控的小事？','What’s one small thing within your control this week?')}</h2>
+    <div class="chips">${list.map(x=>`<button class="chip ${o.q2===tx(x)?'on':''}" data-q2="${esc(tx(x))}">${esc(tx(x))}</button>`).join('')}</div>
+    <input type="text" id="q2t" maxlength="140" value="${esc(o.q2||'')}" placeholder="${esc(T('或者自己寫你嘅行動','或自行填寫你的行動','Or write your own action'))}">
+    <button class="btn red full" style="margin-top:12px" data-go="9" ${o.q2?'':'disabled'}>${T('下一步','下一步','Next')}</button>`;
+  }else if(st===9){
+    h=`${bar()}${backBtn(8)}<p class="pill">${T('教練問題','教練問題','Coach')} 3/4</p><h2 style="margin-top:8px">${T('有乜嘢可能阻住你？到時你會點做？','甚麼可能阻礙你？到時你會怎樣做？','What might get in the way, and what will you do then?')}</h2>
+    <h3>${T('阻滯','阻礙','Obstacle')}</h3><div class="chips">${Q3O.map(x=>`<button class="chip ${o.q3a===tx(x)?'on':''}" data-q3a="${esc(tx(x))}">${esc(tx(x))}</button>`).join('')}</div>
+    <h3>${T('到時我會…','到時我會……','Then I will…')}</h3><div class="chips">${Q3T.map(x=>`<button class="chip ${o.q3b===tx(x)?'on':''}" data-q3b="${esc(tx(x))}">${esc(tx(x))}</button>`).join('')}</div>
+    <button class="btn red full" data-go="10" ${o.q3a&&o.q3b?'':'disabled'}>${T('下一步','下一步','Next')}</button>`;
+  }else if(st===10){
+    h=`${bar()}${backBtn(9)}<p class="pill">${T('教練問題','教練問題','Coach')} 4/4</p><h2 style="margin-top:8px">${T('呢一步同你邊個價值有關？','這一步與你哪個價值有關？','Which of your values does this serve?')}</h2>
+    <div class="chips">${(o.values.length?o.values:[0,6,10]).map(i=>`<button class="chip ${o.q4===i?'on':''}" data-q4="${i}">${esc(valL(i))}</button>`).join('')}</div>
+    <h3>${T('幾時做？','甚麼時候做？','When?')}</h3><div class="chips">${CUES.map((x,i)=>`<button class="chip ${o.cue===i?'on':''}" data-cue="${i}">${esc(tx(x))}</button>`).join('')}</div>
+    <h3>${T('做幾耐？','做多久？','How long?')}</h3><div class="chips">${[2,5,10].map(m=>`<button class="chip ${o.min===m?'on':''}" data-min="${m}">${m} ${T('分鐘','分鐘','min')}</button>`).join('')}</div>
+    <button class="btn red full" data-go="11" ${o.q4!=null&&o.cue!=null&&o.min?'':'disabled'}>${T('整我嘅行動計劃','建立我的行動計劃','Build my plan')}</button>`;
+  }else if(st===11){
+    if(!o.plan)composePlan();
+    h=`${bar()}${backBtn(10)}<h2>${T('你嘅「如果—就」計劃','你的「如果—就」計劃','Your if-then plan')}</h2>
+    <div class="ticket"><span class="lbl">${T('今日一小步','今日一小步','Today’s small step')}</span><textarea id="plan" style="font-weight:700;font-size:17px;min-height:96px;border:0;padding:4px 0;background:none">${esc(o.plan)}</textarea></div>
+    <ul class="crit">${checks(o).map(c=>`<li><b class="${c[0]?'y':'w'}">${c[0]?'✓':'!'}</b><span>${esc(c[1])}${c[0]?'':`<br><span class="small mute">${esc(c[2])}</span>`}</span></li>`).join('')}</ul>
+    ${o.aiWhy?`<div class="ai card small" style="margin-top:10px">${esc(o.aiWhy)}</div>`:''}
+    <div class="row" style="margin:12px 0">${S.set.ai?`<button class="btn ghost" data-airefine="1">${T('幫我執靚','幫我整理','Tidy it for me')}</button>`:''}<button class="btn red" data-go="12">${T('用呢個','採用','Use this')}</button></div>
+    <p class="note">${T('建議全部喺你部機度按規則計，唔會上傳。你可以隨時改。','建議全部在你的裝置上按規則產生，不會上傳。你可隨時修改。','Suggestions are made on your device by fixed rules; nothing is uploaded. Edit anytime.')}</p>`;
+  }else if(st===12){
+    h=`${bar()}${backBtn(11)}<h2>${T('幾時提你？','何時提醒你？','When should I remind you?')}</h2>
+    <h3>${T('提醒方式','提醒方式','Channel')}</h3><div class="chips">${[['wa','WhatsApp'],['push',T('App 推送','App 推送','App push')],['email',T('電郵','電郵','Email')]].map(c=>`<button class="chip ${S.set.channel===c[0]?'on':''}" data-chan="${c[0]}">${c[1]}</button>`).join('')}</div>
+    <h3>${T('時間','時間','Time')}</h3><input type="time" id="rtime" value="${esc(S.set.time)}">
+    <p class="note">${T('預設晚上 10 點至朝早 8 點唔打擾你，可以喺「管理」改。','預設晚上 10 時至早上 8 時不打擾，可在「管理」更改。','Quiet hours 10pm–8am by default; change in Admin.')}</p>
+    <button class="btn red full" style="margin-top:14px" data-finish="1">${S.coach?T('更新行動','更新行動','Update my action'):T('開始解 Chur！','開始解 Chur！','Start de-churring!')}</button>`;
+  }
+  $('#app').innerHTML=h;$('#nav').hidden=true;
+}
+function composePlan(){
+  const o=O(),cue=CUES[o.cue??0],v=valL(o.q4??o.values[0]??0),a=o.q2||tx(QCH[0]),m=o.min||5;
+  o.plan=S.set.lang==='en'?`When ${cue[2]}, I will ${a} for ${m} min, because I care about ${v.toLowerCase()}.`:S.set.lang==='zh'?`${cue[1]}，我會${a}（${m} 分鐘），因為我重視${v}。`:`${cue[0]}，我會${a}（${m} 分鐘），因為我重視${v}。`;
+}
+function checks(o){
+  const p=(o.plan||'').toLowerCase();
+  const vague=/少啲壓力|放鬆啲|開心啲|less stress|be happier|relax more|減壓/.test(p);
+  const others=/令老細|叫老細|老細唔再|上司不再|令佢|make my boss|get .* fired|炒咗|stop micromanag/.test(p);
+  const away=/避開|唔去|逃避|避免|avoid|skip /.test(p);
+  return [[!vague&&p.length>12,T('夠具體','夠具體','Specific'),T('試寫低一個睇得到嘅動作，例如「寫低三件事」。','試寫出一個具體動作，例如「寫下三件事」。','Name a visible action, e.g. “write 3 tasks”.')],
+  [(o.min||5)<=10,T('細到做得到（10 分鐘內）','足夠細小（10 分鐘內）','Small (10 minutes or less)'),''],
+  [!others,T('喺你控制範圍內','在你的控制範圍內','Within your control'),T('改做你自己可以做嘅部分，例如每星期主動匯報一次。','改為你自己能做的部分，例如每週主動匯報一次。','Focus on your part, e.g. send a short weekly update.')],
+  [o.cue!=null,T('有提示時刻','有提示時刻','Has a cue'),''],
+  [!away,T('行向價值，唔係逃避感受','朝向價值，而非逃避感受','Toward a value, not away from a feeling'),T('試吓帶住唔舒服都行一小步，例如出席會議講一句。','試著帶著不適踏出一小步，例如出席會議說一句話。','Try a small step with the discomfort, e.g. attend and say one sentence.')]];
+}
+function classify(){
+  const o=O(),t=($('#free')?.value||'').trim();o.free=t;if(!t)return;
+  const kw=[[0,/加班|OT|overtime|deadline|死線|太多嘢|做唔晒|on call|半夜|深夜|after hours|whatsapp/i],[2,/老細|上司|boss|manager|主管/i],[3,/同事|colleague|team|孤單|lonely/i],[1,/micro|話事|審批|approval|control/i],[5,/JD|職責|role|兩個老細/i],[6,/重組|restructure|AI|system|系統|轉變/i],[7,/人工|薪|pay|炒|layoff|裁員|租|樓/i],[8,/屋企|家庭|湊仔|父母|family|瞓|sleep|北上/i],[9,/轉工|辭|quit|升職|promotion|career|方向|退休/i],[4,/政治|嗌交|conflict|背脊/i]];
+  let c=10;for(const [i,re] of kw)if(re.test(t)){c=i;break}
+  let j=null;if(c===0&&/半夜|深夜|on call|whatsapp|after hours/i.test(t))j=3;if(c===0&&/加班|OT|overtime/i.test(t))j=0;
+  o.guess={c,j,ai:false};render();
+
+}
+function finishOnb(){
+  const o=O();o.plan=$('#plan')?.value||o.plan;
+  const t=$('#rtime')?.value;if(t)S.set.time=t;
+  if(S.coach&&S.prof){Object.assign(S.prof,{plan:o.plan,cue:o.cue,min:o.min,q:[o.q1,o.q2,o.q3a,o.q3b],val:o.q4});S.coach=false;S.tab='today';render();celebrate(T('新行動已經準備好！','新行動已準備好！','New action is ready!'));return}
+  const sc=o.sc||{};const phq=sc.phq||[0,0,0,0],pss=sc.pss||[2,2,2,2],who=sc.who||[2,2,2,2,2];
+  S.prof={age:o.age,role:o.role,cat:o.cat,l2:o.l2,free:o.free,ctrl:o.ctrl,bother:o.bother??5,values:o.values,goal:o.goal,plan:o.plan,cue:o.cue,min:o.min,q:[o.q1,o.q2,o.q3a,o.q3b],val:o.q4,base:{phq4:scoreOf('phq',phq),pss4:scoreOf('pss',pss),who5:scoreOf('who',who),bother:o.bother??5}};
+  S.start=Date.now();S.off=0;S.logs={};S.weekly=[];S.full=[];S.tab='today';render();
+  celebrate(T('搞掂！聽日開始，每日一分鐘。','完成！明天起每天一分鐘。','Done! From tomorrow, one minute a day.'));
+}
+
+/* ---------- main tabs ---------- */
+function nav(){const n=$('#nav');n.hidden=false;n.innerHTML=[['today',T('今日','今日','Today')],['prog',T('進度','進度','Progress')],['help',T('支援','支援','Help')],['admin',T('管理','管理','Admin')]].map(t=>`<button class="${S.tab===t[0]?'on':''}" data-tab="${t[0]}" aria-current="${S.tab===t[0]?'page':'false'}">${IC[t[0]]}${t[1]}</button>`).join('')}
+function weekDots(){const d=day(),ws=d-(d%7);let h='',c=0;for(let i=0;i<7;i++){const k=ws+i,l=S.logs[k];const cl=l?(l.st==='done'?'d':l.st==='partly'?'p':''):'';if(l)c++;h+=`<i class="${cl} ${k===d?'t':''}">${i+1}</i>`}return [h,c]}
+function moodMsg(m){const l=S.logs[day()];if(l)return l.st==='no'?T('今日唔得都冇問題，肯返嚟已經係一步。','今天做不到也沒關係，回來已是一步。','Not today is OK. Coming back is a step.'):T('做得好！我冷靜咗啲喇。','做得好！我冷靜了一點。','Nice! I’m cooling down.');return m===2?T('好 chur 呀… 一齊做今日嘅一小步？','壓力很大…一起做今天的一小步？','So much chur… let’s do today’s small step?'):m===1?T('一步一步嚟，今日都係細細步。','一步一步來，今天也是一小步。','Step by step. Just a small one today.'):T('冷靜咗好多！繼續向住你嘅北極星。','冷靜多了！繼續朝北極星前進。','Much calmer! Keep heading for your north star.')}
+function today(){
+  const d=day(),p=S.prof,l=S.logs[d],m=mood();const [dots,cnt]=weekDots();
+  const due=d>0&&d%7===0&&!S.weekly.some(w=>w.day===d);
+  const total=Object.keys(S.logs).length;
+  const lt=l||{};
+  return `<div class="top"><div class="brand">${brand()}</div><span class="pill">${T('第','第','Day ')}${d+1}${T(' 日 · 第 ',' 天 · 第 ',' · Week ')}${Math.floor(d/7)+1}${T(' 週',' 週','')}</span></div>
+  <div class="hero" ${S.set.mascot?'':'style="grid-template-columns:1fr"'}>${S.set.mascot?`<div id="fbwrap">${fishball(m,110)}</div>`:''}<div class="bubble">${esc(moodMsg(m))}</div></div>
+  ${due?`<div class="card" style="border-color:var(--red)"><h3>${T('每週檢查到期','每週檢查已到期','Weekly check is due')}</h3><p class="small">${T('3 分鐘，睇吓呢個星期點。','3 分鐘，看看這星期的情況。','3 minutes to see how the week went.')}</p><button class="btn red" data-weekly="1">${T('開始','開始','Start')}</button></div>`:''}
+  <div class="ticket"><span class="lbl">${T('今日一小步','今日一小步','Today’s small step')}</span><p class="plan">${esc(p.plan)}</p>
+   <div class="logbtns">${[['done',T('做咗','完成了','Done')],['partly',T('做咗少少','做了一點','Partly')],['no',T('今日唔得','今天不行','Not today')]].map(b=>`<button class="${lt.st===b[0]?'on':''}" data-log="${b[0]}">${b[1]}</button>`).join('')}</div>
+   ${lt.st?`<div style="margin-top:12px"><h3>${T('今日壓力','今天的壓力','Stress today')} <b id="sv">${lt.stress??5}</b>/10</h3><input type="range" min="0" max="10" value="${lt.stress??5}" id="stress" aria-label="stress">
+   <h3>${T('今日有冇做返自己重視嘅事？','今天有否做自己重視的事？','Did you act on your values today?')} <b id="vv">${lt.val??5}</b>/10</h3><input type="range" min="0" max="10" value="${lt.val??5}" id="valr" aria-label="values">
+   <button class="btn full" style="margin-top:8px" data-savelog="1">${lt.saved?T('已儲存 ✓','已儲存 ✓','Saved ✓'):T('儲存','儲存','Save')}</button></div>`:''}
+  </div>
+  ${S.set.streak==='flex'?`<div class="card"><div class="row"><h3 style="flex:2">${T('今個星期返嚟咗','本週回來了','Days you showed up this week')} ${cnt}/7</h3><span class="small mute" style="text-align:right">${T('總共','總共','Total')} ${total}</span></div><div class="dots">${dots}</div><p class="small mute" style="margin:0">${T('唔使日日都做，休息日都計數。','不必每天做，休息日也算數。','No need to be perfect — rest days count too.')}</p></div>`:''}
+  ${S.set.channel==='wa'?`<div class="wa"><div class="hd"><span>WhatsApp · ${esc(brandTxt())}</span><span>${esc(S.set.time)}</span></div><div class="msg">${esc(T('早晨！今日嘅一小步：','早晨！今天的一小步：','Morning! Today’s small step: '))}<b>${esc(p.plan)}</b><br>${esc(T('回覆 1 做咗 · 2 做咗少少 · 3 今日唔得','回覆 1 完成 · 2 做了一點 · 3 今天不行','Reply 1 done · 2 partly · 3 not today'))}</div><div class="rep">${[['done','1'],['partly','2'],['no','3']].map(r=>`<button data-log="${r[0]}">${r[1]}</button>`).join('')}</div><p class="note" style="margin:6px 0 0">${T('提醒預覽：喺 WhatsApp 直接回覆就記錄到。','提醒預覽：在 WhatsApp 直接回覆即可記錄。','Reminder preview: reply in WhatsApp to log without opening the app.')}</p></div>`:''}
+  <div class="card" style="margin-top:12px"><h3>${T('你嘅議題','你的議題','Your issue')}</h3><p style="margin:0">${esc(catL(p.cat))}${p.l2&&p.l2.length?' · '+p.l2.map(j=>esc(l2L(p.cat,j))).join('、'):''}</p><p class="small mute" style="margin:4px 0 0">${T('可以改變：','可改變程度：','Changeable: ')}${esc(ctrlL(p.ctrl))} · ${T('北極星：','北極星：','North star: ')}${p.values.map(valL).map(esc).join('、')}</p>${p.goal?`<p class="small" style="margin:4px 0 0">${T('90 日目標：','90 日目標：','90-day goal: ')}${esc(p.goal)}</p>`:''}<button class="btn ghost" style="margin-top:10px" data-coach="1">${T('改行動','更改行動','Change my action')}</button></div>
+  <button class="btn ghost full" style="border-color:var(--red);color:var(--red)" data-crisis="1">${T('我而家需要支援','我現在需要支援','I need help now')}</button>`;
+}
+/* graduation */
+function grad(){
+  const p=S.prof,d=day(),f0=S.full[0],fL=S.full.length>1?S.full[S.full.length-1]:null,wL=S.weekly[S.weekly.length-1];
+  let done=0,n=0;for(let i=Math.max(0,d-27);i<=d;i++){n++;const l=S.logs[i];if(l)done+=l.st==='done'?1:l.st==='partly'?.5:0}
+  const adh=n?done/n:0;
+  const who=wL?wL.who5:p.base.who5,bo=wL?wL.bother:p.base.bother;
+  const c=[
+   [fL?(fL.pss10<=13||f0.pss10-fL.pss10>=3):null,T('壓力（PSS-10）下降 3 分或以上','壓力（PSS-10）下降 3 分或以上','Stress (PSS-10) down 3+ points'),fL?`${f0.pss10} → ${fL.pss10}`:T('待 4 週檢查','待 4 週檢查','Awaiting 4-weekly check')],
+   [wL?(who>=13||(who-p.base.who5)*4>=10):null,T('身心健康（WHO-5）13 分或以上，或升 10 個百分點','身心健康（WHO-5）13 分或以上，或上升 10 個百分點','Well-being (WHO-5) 13+ or up 10 points'),wL?`${p.base.who5} → ${who}`:T('待每週檢查','待每週檢查','Awaiting weekly check')],
+   [fL?(fL.phq9<10&&fL.gad7<10):null,T('情緒安全指標正常（PHQ-9、GAD-7 低於 10）','情緒安全指標正常（PHQ-9、GAD-7 低於 10）','Safety: PHQ-9 and GAD-7 below 10'),fL?`${fL.phq9} / ${fL.gad7}`:'—'],
+   [fL?fL.vqP>fL.vqO:null,T('價值進展高過阻滯（VQ）','價值進展高於阻礙（VQ）','Values progress above obstruction (VQ)'),fL?`${fL.vqP} vs ${fL.vqO}`:'—'],
+   [d>=6?adh>=.5:null,T('完成 50% 或以上行動','完成 50% 或以上行動','50%+ of actions done'),Math.round(adh*100)+'%'],
+   [wL?(bo<=4||bo<=p.base.bother/2):null,T('議題困擾減半或 4 分或以下','議題困擾減半或 4 分或以下','Issue bother halved or 4 or less'),`${p.base.bother} → ${bo}`],
+   [S.grad?true:null,T('你覺得自己應付得嚟','你覺得自己能應付','You feel ready to continue on your own'),S.grad?T('已確認','已確認','Confirmed'):'']];
+  return c;
+}
+function ring(k,n){const r=38,C=2*Math.PI*r;return `<svg viewBox="0 0 96 96" width="96" height="96" role="img" aria-label="${k}/${n}"><circle cx="48" cy="48" r="${r}" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="48" cy="48" r="${r}" fill="none" stroke="var(--red)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C*k/n} ${C}" transform="rotate(-90 48 48)"/><text x="48" y="54" text-anchor="middle" font-size="20" font-weight="900" fill="var(--ink)">${k}/${n}</text></svg>`}
+function band(k,v){if(S.set.scores==='nums')return String(v);if(k==='pss4')return v<=5?T('較低','較低','Lower'):v<=10?T('中等','中等','Moderate'):T('較高','較高','Higher');if(k==='who5')return v>=13?T('良好','良好','Good'):T('偏低','偏低','Low');return String(v)}
+function prog(){
+  const c=grad(),k=c.filter(x=>x[0]===true).length,d=day(),p=S.prof;
+  const ready=c.slice(0,6).every(x=>x[0]===true);
+  let cal='';const s0=Math.max(0,d-27);const pad=27-(d-s0);for(let i=0;i<pad;i++)cal+='<i class="f"></i>';for(let i=s0;i<=d;i++){const l=S.logs[i];cal+=`<i class="${l?(l.st==='done'?'d':l.st==='partly'?'p':'n'):''}" title="${T('第','第','Day ')}${i+1}"></i>`}
+  const dn=[],nd=[];Object.values(S.logs).forEach(l=>{if(l.stress==null)return;(l.st==='done'?dn:nd).push(l.stress)});
+  const ins=dn.length>=4&&nd.length>=3?avg(nd)-avg(dn):null;
+  const W=[{day:-1,pss4:p.base.pss4,who5:p.base.who5,bother:p.base.bother},...S.weekly];
+  return `<div class="top"><h1 style="margin:0">${T('進度','進度','Progress')}</h1><span class="pill">${T('第','第','Week ')}${Math.floor(d/7)+1}${T(' 週',' 週','')}</span></div>
+  <div class="card"><div class="meter">${ring(k,7)}<div><h3>${T('畢業進度','畢業進度','Graduation')}</h3><p class="small mute" style="margin:0">${T('七項全部達到，就可以「畢業」，之後每月一次快速檢查。','七項全部達標即可「畢業」，之後每月一次快速檢查。','Meet all 7 to graduate, then a quick monthly booster.')}</p></div></div>
+   <ul class="crit">${c.map(x=>`<li><b class="${x[0]===true?'y':x[0]===false?'w':'n'}">${x[0]===true?'✓':x[0]===false?'•':'…'}</b><span>${esc(x[1])}<br><span class="small mute">${esc(x[2])}</span></span></li>`).join('')}</ul>
+   ${ready&&!S.grad?`<button class="btn red full" style="margin-top:8px" data-grad="1">${T('我應付得嚟，可以畢業','我能應付，可以畢業','I’m ready to graduate')}</button>`:''}
+   ${S.grad?`<p style="margin:10px 0 0;font-weight:700;color:var(--ok)">${T('恭喜畢業！記得每月返嚟檢查一次。','恭喜畢業！記得每月回來檢查一次。','Congratulations, graduate! Pop back monthly for a check-in.')}</p>`:''}</div>
+  <div class="card"><h3>${T('每日壓力同價值行動','每日壓力與價值行動','Daily stress and values')}</h3><div class="fig" id="chart"></div><p class="small mute" style="margin:6px 0 0"><span style="color:var(--red);font-weight:700">—</span> ${T('壓力','壓力','Stress')} &nbsp; <span style="color:var(--gold2);font-weight:700">—</span> ${T('價值行動','價值行動','Values')}</p></div>
+  ${ins!=null?`<div class="card" style="background:var(--soft)"><h3>${T('你嘅發現','你的發現','Your pattern')}</h3><p style="margin:0">${ins>0?T(`有做行動嘅日子，你嘅壓力平均低 ${ins.toFixed(1)} 分。`,`有完成行動的日子，你的壓力平均低 ${ins.toFixed(1)} 分。`,`On days you did your action, stress averaged ${ins.toFixed(1)} points lower.`):T('有冇做行動，壓力分別唔大。可能要調整行動。','有否完成行動，壓力差別不大，可考慮調整行動。','Your action hasn’t shifted stress much yet; consider tweaking it.')}</p><p class="note">${T('只係模式，唔係證明。','僅為模式，並非證明。','A pattern, not proof.')}</p></div>`:''}
+  <div class="card"><h3>${T('每週檢查','每週檢查','Weekly checks')}</h3><div class="bars">${W.map((w,i)=>`<div class="r"><span>${i===0?T('起點','起點','Start'):T('第','第','Wk ')+Math.round(w.day/7)+T('週','週','')}</span><span><i style="width:${w.who5/25*100}%"></i></span><span>${esc(band('who5',w.who5))}</span></div>`).join('')}</div><p class="small mute">WHO-5 ${T('身心健康','身心健康','well-being')} · PSS-4 ${T('最新','最新','latest')}: ${esc(band('pss4',W[W.length-1].pss4))}</p><button class="btn ghost" data-weekly="1">${T('做每週檢查','進行每週檢查','Do a weekly check')}</button></div>
+  <div class="card"><h3>${T('過去 4 星期','過去 4 星期','Last 4 weeks')}</h3><div class="cal">${cal}</div><p class="small mute" style="margin:8px 0 0">${T('深色：做咗 · 淺色：做咗少少 · 灰：今日唔得','深色：完成 · 淺色：部分 · 灰：今天不行','Dark: done · light: partly · grey: not today')}</p></div>
+  ${S.full.length?`<div class="card"><h3>${T('4 週全面檢查','4 週全面檢查','4-weekly full check')}</h3><table><thead><tr><th>${T('量表','量表','Scale')}</th><th class="n">${T('起點','起點','Start')}</th><th class="n">${T('最新','最新','Latest')}</th></tr></thead><tbody>${[['pss10','PSS-10'],['cbi','CBI'],['waaq','WAAQ'],['vqP','VQ+'],['vqO','VQ−'],['phq9','PHQ-9'],['gad7','GAD-7']].map(r=>`<tr><td>${r[1]}</td><td class="n">${S.full[0][r[0]]}</td><td class="n">${S.full[S.full.length-1][r[0]]}</td></tr>`).join('')}</tbody></table><p class="note">${T('示範數值。','示範數值。','Demo values.')}</p></div>`:''}`;
+}
+let ro=null;
+function drawChart(){const s=$('#chart');if(!s)return;const draw=()=>{const Wd=s.clientWidth,H=s.clientHeight,d=day(),n=21,s0=Math.max(0,d-n+1);const pts=k=>{let out=[];for(let i=s0;i<=d;i++){const l=S.logs[i];if(l&&l[k]!=null)out.push([i,l[k]])}return out};const X=i=>28+(i-s0)/Math.max(1,d-s0)*(Wd-40),Y=v=>10+(10-v)/10*(H-34);const line=(a,c)=>a.length?`<polyline points="${a.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/>${a.map(p=>`<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="2.6" fill="${c}"/>`).join('')}`:'';const st=pts('stress'),va=pts('val');s.innerHTML=`<svg viewBox="0 0 ${Wd} ${H}">${[0,5,10].map(v=>`<line x1="24" x2="${Wd-8}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="18" y="${Y(v)+4}" font-size="11" text-anchor="end" fill="var(--mute)">${v}</text>`).join('')}${line(va,'var(--gold2)')}${line(st,'var(--red)')}${!st.length?`<text x="${Wd/2}" y="${H/2}" text-anchor="middle" font-size="13" fill="var(--mute)">${esc(T('記錄幾日就會見到走勢','記錄幾天便會看到走勢','Log a few days to see your trend'))}</text>`:''}<text x="${Wd-8}" y="${H-4}" font-size="11" text-anchor="end" fill="var(--mute)">${esc(T('最近 3 星期','最近 3 星期','Last 3 weeks'))}</text></svg>`};if(ro)ro.disconnect();ro=new ResizeObserver(draw);ro.observe(s);draw()}
+function help(){
+  return `<h1>${T('支援','支援','Help')}</h1>
+  <div class="card" style="border-color:var(--red)"><h3>${T('即時支援（24 小時）','即時支援（24 小時）','Help now (24 hours)')}</h3><div class="hot">${HOT.map(h=>`<span>${esc(T(h[0],h[1],h[2]))}</span><a href="tel:${h[3].replace(/\s/g,'')}">${h[3]}</a>`).join('')}<span>${T('Open Up（11–35 歲，WhatsApp／網上文字）','Open Up（11–35 歲，WhatsApp／網上文字）','Open Up (ages 11–35, WhatsApp / web text)')}</span><a href="https://www.openup.hk" rel="noopener">openup.hk</a></div></div>
+  <h2 style="margin-top:16px">${T('支援階梯','支援階梯','Support ladder')}</h2>
+  <ol class="ladder">${LADDER.map(l=>`<li><b>${esc(T(l[0],l[1],l[2]))}</b><br><span class="small mute">${esc(T(l[3],l[4],l[5]))}</span></li>`).join('')}</ol>
+  <p class="note">${T('收費僅供參考，以服務機構最新公佈為準。正式版只會列出有認可專業資格嘅從業員。','收費僅供參考，以機構最新公佈為準。正式版只列出具認可專業資格的從業員。','Fees are indicative. The live version lists only practitioners with recognised professional membership.')}</p>
+  <div class="card small" style="margin-top:12px">${T('解Chur 係自助工具，唔可以取代專業診斷或治療。如有即時危險，請致電 999。','解Chur 是自助工具，不能取代專業診斷或治療。如有即時危險，請致電 999。','DeChur is a self-help tool and does not replace professional diagnosis or treatment. In an emergency, call 999.')}</div>`;
+}
+const HOT=[['精神健康支援熱線','精神健康支援熱線','Mental Health Support Hotline','18111'],['撒瑪利亞會（多語）','撒瑪利亞會（多語言）','The Samaritans (multilingual)','2896 0000'],['撒瑪利亞防止自殺會','撒瑪利亞防止自殺會','Samaritan Befrienders HK','2389 2222'],['緊急情況','緊急情況','Emergency','999']];
+const LADDER=[['解Chur 自助','解Chur 自助','DeChur self-help','免費 · 每日一分鐘','免費 · 每天一分鐘','Free · one minute a day'],['熱線同文字支援','熱線與文字支援','Hotlines and text support','免費 · 18111、Open Up、撒瑪利亞會','免費 · 18111、Open Up、撒瑪利亞會','Free · 18111, Open Up, Samaritans'],['非牟利機構同大學診所','非牟利機構與大學診所','NGO and university clinics','約 HK$200–1,200 一節；部分有資助','約 HK$200–1,200 一節；部分設資助','About HK$200–1,200 a session; some subsidised'],['私人臨床心理學家／輔導員','私人臨床心理學家／輔導員','Private psychologists / counsellors','約 HK$1,500–2,500 一節','約 HK$1,500–2,500 一節','About HK$1,500–2,500 a session'],['公營精神科（經醫生轉介）','公營精神科（經醫生轉介）','Public psychiatry (GP referral)','收費低，輪候時間長','收費低，輪候時間長','Low fee, long waits']];
+function seg(key,opts){return `<div class="seg">${opts.map(o=>`<button class="${S.set[key]===o[0]?'on':''}" data-set="${key}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>`}
+function sw(key){return `<button class="sw ${S.set[key]?'on':''}" data-sw="${key}" role="switch" aria-checked="${!!S.set[key]}" aria-label="${key}"></button>`}
+function admin(){
+  const wd=S.set.lang==='en'?['Sun','Mon','Tue','Wed','Thu','Fri','Sat']:['日','一','二','三','四','五','六'];
+  return `<h1>${T('管理','管理','Admin')}</h1><p class="mute small">${T('語言、顯示、提醒同私隱設定，仲有原型測試工具。','語言、顯示、提醒及私隱設定，以及原型測試工具。','Language, display, reminder and privacy settings, plus prototype tools.')}</p>
+  <div class="sec">${T('語言','語言','Language')}</div>
+  <div class="set"><label>${T('介面語言','介面語言','Interface language')}</label>${seg('lang',[['yue','粵語'],['zh','書面中文'],['en','English']])}</div>
+  <div class="set"><label>${T('潮語模式','潮語模式','Slang mode')}<br><span class="small mute">${T('例如「老細好難頂」','例如「老細好難頂」','e.g. “My boss is giving chaos”')}</span></label>${sw('slang')}</div>
+  <div class="sec">${T('顯示','顯示','Display')}</div>
+  <div class="set"><label>${T('字體大小','字體大小','Text size')}</label>${seg('size',[['m',T('標準','標準','Standard')],['l',T('大','大','Large')]])}</div>
+  <div class="set"><label>${T('主題','主題','Theme')}</label>${seg('theme',[['auto',T('跟系統','跟隨系統','System')],['light',T('淺色','淺色','Light')],['dark',T('深色','深色','Dark')]])}</div>
+  <div class="set"><label>${T('魚蛋仔吉祥物','魚蛋仔吉祥物','Fishball mascot')}</label>${sw('mascot')}</div>
+  <div class="set"><label>${T('動畫效果','動畫效果','Animations')}</label>${sw('motion')}</div>
+  <div class="set"><label>${T('結果顯示方式','結果顯示方式','Show results as')}</label>${seg('scores',[['bands',T('程度','程度','Bands')],['nums',T('分數','分數','Scores')]])}</div>
+  <div class="sec">${T('提醒','提醒','Reminders')}</div>
+  <div class="set"><label>${T('提醒方式','提醒方式','Channel')}</label>${seg('channel',[['wa','WhatsApp'],['push',T('推送','推送','Push')],['email',T('電郵','電郵','Email')]])}</div>
+  <div class="set"><label for="tm">${T('每日提醒時間','每日提醒時間','Daily reminder time')}</label><input type="time" id="tm" value="${esc(S.set.time)}" style="width:130px"></div>
+  <div class="set"><label for="wdsel">${T('每週檢查日','每週檢查日','Weekly check day')}</label><select id="wdsel" style="width:110px">${wd.map((w,i)=>`<option value="${i}" ${+S.set.wday===i?'selected':''}>${T('星期','星期','')}${w}</option>`).join('')}</select></div>
+  <div class="set"><label>${T('靜音時段（10pm–8am）','靜音時段（晚上10時至早上8時）','Quiet hours (10pm–8am)')}</label>${sw('quiet')}</div>
+  <div class="set"><label>${T('八號風球／黑雨自動暫停','八號風球／黑雨自動暫停','Pause on typhoon 8 / black rain')}</label>${sw('weather')}</div>
+  <div class="sec">${T('個人化','個人化','Personalisation')}</div>
+  <div class="set"><label>${T('按年齡顯示快選','按年齡顯示快速選項','Age-band quick picks')}</label>${sw('quick')}</div>
+  <div class="set"><label>${T('智能建議','智能建議','Smart suggestions')}<br><span class="small mute">${T('按清單檢查你嘅行動（具體、細小、可控、有提示、行向價值）','按清單檢查你的行動（具體、細小、可控、有提示、朝向價值）','Checks your action: specific, small, in control, has a cue, toward a value')}</span></label>${sw('ai')}</div>
+  <div class="set"><label>${T('彈性連續紀錄','彈性連續紀錄','Flexible streak')}</label>${seg('streak',[['flex',T('開','開','On')],['off',T('關','關','Off')]])}</div>
+  <div class="sec">${T('私隱','私隱','Privacy')}</div>
+  <div class="set"><label>${T('資料儲存','資料儲存','Data storage')}<br><span class="small mute">${T('只存喺呢部機嘅瀏覽器，唔會上傳。','只存於此裝置的瀏覽器，不會上傳。','Stored only in this browser on this device; nothing is uploaded.')}</span></label><span class="pill">${T('本機','本機','Local')}</span></div>
+  <div class="set"><label>${T('複製我嘅資料（JSON）','複製我的資料（JSON）','Copy my data (JSON)')}</label><button class="btn ghost" data-copy="1">${T('複製','複製','Copy')}</button></div>
+  <div class="set"><label>${T('刪除所有資料','刪除所有資料','Delete all my data')}</label><button class="btn ghost" style="color:var(--red)" data-wipe="1">${T('刪除','刪除','Delete')}</button></div>
+  <div class="sec">${T('原型測試工具','原型測試工具','Prototype tools')}</div>
+  <div class="stack2">
+   <button class="btn ghost full" data-demo="1">${T('載入 3 星期示範資料','載入 3 星期示範資料','Load 3 weeks of demo data')}</button>
+   <button class="btn ghost full" data-nextday="1">${T('跳去聽日','跳至明天','Skip to tomorrow')}</button>
+   <button class="btn ghost full" data-weekly="1">${T('開每週檢查','開啟每週檢查','Open weekly check')}</button>
+   <button class="btn ghost full" data-full="1">${T('模擬 4 週全面檢查','模擬 4 週全面檢查','Simulate 4-weekly full check')}</button>
+   <button class="btn ghost full" data-crisis="1">${T('模擬風險警示','模擬風險警示','Simulate risk alert')}</button>
+   <button class="btn ghost full" data-restart="1">${T('重新開始入門流程','重新開始入門流程','Replay onboarding')}</button>
+  </div>
+  <p class="note" style="margin-top:14px">${T('MVP 原型 v0.2 · 示範內容','MVP 原型 v0.2 · 示範內容','MVP prototype v0.2 · sample content')}</p>`;
+}
+
+/* ---------- overlays ---------- */
+function sheet(h){$('#sheet').innerHTML=h;$('#ov').classList.add('show');$('#sheet').scrollTop=0}
+function closeSheet(){$('#ov').classList.remove('show')}
+function celebrate(msg){sheet(`<div style="text-align:center">${fishball(0,120,'bounce')}<h2>${esc(msg)}</h2><button class="btn red full" data-close="1">${T('好！','好！','OK!')}</button></div>`)}
+let WK=null;
+function weekly(){WK={pss:[],who:[],qi:0,bother:S.prof?.bother??5,keep:null};wkRender()}
+function wkRender(){
+  const n=SC.pss.it.length+SC.who.it.length,en=S.set.lang==='en';
+  if(WK.qi<n){const k=WK.qi<4?'pss':'who',i=WK.qi<4?WK.qi:WK.qi-4,sc=SC[k];
+   sheet(`<div class="row"><p class="small mute">${T('每週檢查','每週檢查','Weekly check')} ${WK.qi+1}/${n+1}</p><button class="back" style="text-align:right" data-close="1">${T('關閉','關閉','Close')}</button></div><p class="mute">${esc(en?sc.st[1]:sc.st[0])}</p><p class="scale-q">${esc(en?sc.it[i][1]:sc.it[i][0])}</p>${sc.o.map((x,m)=>`<button class="opt" data-wans="${x[1]}">${esc(en?sc.oe[m]:x[0])}</button>`).join('')}`);return}
+  sheet(`<p class="small mute">${T('每週檢查','每週檢查','Weekly check')} ${n+1}/${n+1}</p><h2>${T('你嘅議題而家有幾煩？','你的議題現在有多困擾？','How much is your issue bugging you now?')} <b id="wbv">${WK.bother}</b>/10</h2><input type="range" min="0" max="10" value="${WK.bother}" id="wb"><h3 style="margin-top:12px">${T('下星期嘅行動：','下星期的行動：','Next week’s action:')}</h3><div class="stack2">${[['keep',T('保持','保持','Keep it')],['tweak',T('微調','微調','Tweak it')],['swap',T('換過第個','換另一個','Swap it')]].map(b=>`<button class="opt" data-wkeep="${b[0]}">${b[1]}</button>`).join('')}</div>`);
+}
+function crisis(){sheet(`<h2>${T('你唔係一個人','你並不孤單','You’re not alone')}</h2><p>${T('如果你有傷害自己嘅念頭，或者覺得頂唔順，請即刻搵人傾：','如果你有傷害自己的念頭，或感到無法承受，請立即找人傾訴：','If you’re thinking of harming yourself or feel you can’t cope, please reach out now:')}</p><div class="hot" style="font-size:16px">${HOT.map(h=>`<span>${esc(T(h[0],h[1],h[2]))}</span><a href="tel:${h[3].replace(/\s/g,'')}">${h[3]}</a>`).join('')}</div><p class="small mute" style="margin-top:10px">${T('今日嘅行動已暫停。聽日我會再問候你。','今天的行動已暫停，明天我會再問候你。','Today’s action is paused. I’ll check in tomorrow.')}</p><button class="btn full" data-close="1">${T('明白','明白','Got it')}</button>`)}
+
+/* ---------- demo ---------- */
+function rnd(seed){let x=Math.sin(seed*99.13)*10000;return x-Math.floor(x)}
+function loadDemo(){
+  const lang=S.set.lang;
+  const o={step:0,age:'y',role:'e',cons:1,cat:0,l2:[0,3],ctrl:1,bother:8,values:[0,10,6],q4:10,cue:3,min:5,goal:T('一星期兩日準時收工','每週兩天準時下班','Leave on time twice a week'),q1:tx(Q1[0]),q2:tx(QCH[2]),q3a:tx(Q3O[0]),q3b:tx(Q3T[0])};
+  S.onb=o;composePlan();
+  S.prof={age:'y',role:'e',cat:0,l2:[0,3],ctrl:1,bother:8,values:[0,10,6],goal:o.goal,plan:o.plan,cue:3,min:5,q:[o.q1,o.q2,o.q3a,o.q3b],val:10,base:{phq4:5,pss4:11,who5:9,bother:8}};
+  S.logs={};for(let i=0;i<21;i++){const r=rnd(i+1),pd=.5+i/60;const st=r<pd?'done':r<pd+.15?'partly':(r<pd+.28?'no':null);if(!st)continue;S.logs[i]={st,stress:Math.max(1,Math.min(10,Math.round(7.6-i*.16+(rnd(i+7)-.5)*2-(st==='done'?.6:0)))),val:Math.max(0,Math.min(10,Math.round(3+i*.18+(rnd(i+3)-.5)*2+(st==='done'?.8:0)))),saved:1}}
+  S.weekly=[{day:7,pss4:10,who5:11,bother:7},{day:14,pss4:8,who5:13,bother:5}];
+  S.full=[{day:0,pss10:24,cbi:62,waaq:24,vqP:14,vqO:20,phq9:9,gad7:8}];
+  S.start=Date.now()-21*864e5;S.off=0;S.grad=false;S.tab='today';S.set.lang=lang;
+}
+
+/* ---------- render ---------- */
+function render(){
+  applySet();
+  if(!S.prof||S.coach){onb();save();return}
+  nav();const a=$('#app');
+  a.innerHTML=S.tab==='today'?today():S.tab==='prog'?prog():S.tab==='help'?help():admin();
+  if(S.tab==='prog')drawChart();
+  save();
+}
+function go(n){const o=O();
+  if(o.step===2)o.free=$('#free')?.value||o.free;
+  if(o.step===3)o.free=$('#free2')?.value||o.free;
+  if(o.step===6)o.goal=$('#goal')?.value||'';
+  if(o.step===7)o.q1=$('#q1t')?.value||o.q1;
+  if(o.step===8)o.q2=$('#q2t')?.value||o.q2;
+  if(o.step===11)o.plan=$('#plan')?.value||o.plan;
+  if(n===11&&o.step===10){o.plan='';o.aiWhy=''}
+  if(n===5){o.qi=o.qi||0;o.sc=o.sc||{phq:[],pss:[],who:[]}}
+  o.step=n;render();$('#app').scrollTop=0}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button,[data-close]');if(!b)return;touched=true;const D=b.dataset,o=S.onb;
+  if(D.close!=null){closeSheet();render();return}
+  if(D.lang){S.set.lang=D.lang;render();return}
+  if(D.go!=null){go(+D.go);return}
+  if(D.age){o.age=D.age;render();return}
+  if(D.role){o.role=D.role;render();return}
+  if(D.qp){const [c,j]=D.qp.split(',').map(Number);o.cat=c;o.l2=[j];o.fromQuick=1;go(4);return}
+  if(D.all){o.showAll=!o.showAll;o.guess=null;render();return}
+  if(D.cat){o.cat=+D.cat;o.l2=[];o.fromQuick=0;go(3);return}
+  if(D.l2!=null){const j=+D.l2;o.free=$('#free2')?.value||o.free;o.l2=o.l2.includes(j)?o.l2.filter(x=>x!==j):o.l2.length<2?[...o.l2,j]:o.l2;render();return}
+  if(D.classify){classify();return}
+  if(D.accept){o.cat=o.guess.c;o.l2=o.guess.j!=null?[o.guess.j]:[];o.fromQuick=o.guess.j!=null?1:0;go(o.guess.j!=null||!CATS[o.cat].l2.length?4:3);return}
+  if(D.ctrl!=null){o.ctrl=+D.ctrl;render();return}
+  if(D.ans!=null){const [k,i]=QLIST[o.qi];o.sc[k][i]=+D.ans;if(o.qi<QLIST.length-1){o.qi++;render()}else{const ph=scoreOf('phq',o.sc.phq);const gad=o.sc.phq[0]+o.sc.phq[1],dep=o.sc.phq[2]+o.sc.phq[3];go(6);if(gad>=3||dep>=3)sheet(`<h2>${T('多謝你坦白講','謝謝你的坦白','Thanks for being honest')}</h2><p>${T('你最近似乎幾辛苦。解Chur 可以陪你，但同專業人士傾吓都可能有幫助。','你最近似乎頗辛苦。解Chur 可以陪伴你，但與專業人士傾談也可能有幫助。','It sounds like things have been hard lately. DeChur can help, and talking to a professional may help too.')}</p><p class="small mute">${T('隨時可以喺「支援」睇到熱線同服務。','隨時可在「支援」查看熱線與服務。','You can find hotlines and services under Help anytime.')} (PHQ-4: ${ph})</p><button class="btn red full" data-close="1">${T('繼續','繼續','Continue')}</button>`)}return}
+  if(D.qback){if(o.qi>0){o.qi--;render()}else go(4);return}
+  if(D.val!=null){const i=+D.val;o.goal=$('#goal')?.value||o.goal;o.values=o.values.includes(i)?o.values.filter(x=>x!==i):o.values.length<3?[...o.values,i]:o.values;render();return}
+  if(D.q1){o.q1=D.q1;render();return}
+  if(D.q2){o.q2=D.q2;render();return}
+  if(D.q3a){o.q3a=D.q3a;render();return}
+  if(D.q3b){o.q3b=D.q3b;render();return}
+  if(D.q4!=null){o.q4=+D.q4;render();return}
+  if(D.cue!=null){o.cue=+D.cue;render();return}
+  if(D.min){o.min=+D.min;render();return}
+  if(D.airefine){{composePlanKeep();o.aiWhy=T('已按清單檢查並整理好句子。未達標嘅項目會喺上面提示。','已按清單檢查並整理句子。未達標的項目會在上方提示。','Checked against the list and tidied. Anything that needs work is flagged above.');render();return}}
+  if(D.chan){S.set.channel=D.chan;S.set.time=$('#rtime')?.value||S.set.time;render();return}
+  if(D.finish){finishOnb();return}
+  if(D.tab){S.tab=D.tab;render();$('#app').scrollTop=0;return}
+  if(D.log){const d=day(),l=S.logs[d]||{};l.st=D.log;if(l.stress==null){l.stress=null}S.logs[d]=l;l.saved=0;render();const w=$('#fbwrap');if(w&&D.log!=='no'){w.firstElementChild?.classList.add('bounce')}return}
+  if(D.savelog){const d=day(),l=S.logs[d];l.stress=+$('#stress').value;l.val=+$('#valr').value;l.saved=1;render();celebrate(l.st==='no'?T('多謝你返嚟。聽日再試！','謝謝你回來，明天再試！','Thanks for checking in. Try again tomorrow!'):T('做得好！魚蛋仔冷靜咗啲。','做得好！魚蛋仔冷靜了一點。','Nice work! Fishball is cooling down.'));return}
+  if(D.coach){S.coach=true;Object.assign(S.onb,{step:7,values:S.prof.values,ctrl:S.prof.ctrl,cat:S.prof.cat,q4:S.prof.val,cue:S.prof.cue,min:S.prof.min,plan:'',aiWhy:''});render();return}
+  if(D.cancelcoach){S.coach=false;render();return}
+  if(D.weekly){weekly();return}
+  if(D.wans!=null){(WK.qi<4?WK.pss:WK.who).push(+D.wans);WK.qi++;wkRender();return}
+  if(D.wkeep){WK.bother=+($('#wb')?.value??WK.bother);const d=day();S.weekly=S.weekly.filter(w=>w.day!==d);S.weekly.push({day:d,pss4:scoreOf('pss',WK.pss),who5:scoreOf('who',WK.who),bother:WK.bother});S.weekly.sort((a,b)=>a.day-b.day);closeSheet();if(D.wkeep!=='keep'){S.coach=true;Object.assign(S.onb,{step:7,values:S.prof.values,ctrl:S.prof.ctrl,cat:S.prof.cat,q4:S.prof.val,cue:S.prof.cue,min:S.prof.min,plan:''});render();return}render();celebrate(T('每週檢查完成！','每週檢查完成！','Weekly check done!'));return}
+  if(D.grad){S.grad=true;render();celebrate(T('恭喜畢業！你做到喇。','恭喜畢業！你做到了。','You graduated! Well done.'));return}
+  if(D.crisis){crisis();return}
+  if(D.set){S.set[D.set]=D.v;render();return}
+  if(D.sw){S.set[D.sw]=!S.set[D.sw];render();return}
+  if(D.copy){const txt=JSON.stringify({profile:S.prof,logs:S.logs,weekly:S.weekly,full:S.full},null,1);navigator.clipboard?.writeText(txt).then(()=>{b.textContent=T('已複製','已複製','Copied')}).catch(()=>{b.textContent='—'});return}
+  if(D.wipe){sheet(`<h2>${T('刪除所有資料？','刪除所有資料？','Delete all data?')}</h2><p>${T('呢部機嘅所有記錄會被清除，冇得復原。','此裝置的所有記錄將被清除，無法復原。','All records on this device will be erased. This can’t be undone.')}</p><div class="row"><button class="btn ghost" data-close="1">${T('取消','取消','Cancel')}</button><button class="btn red" data-wipeok="1">${T('刪除','刪除','Delete')}</button></div>`);return}
+  if(D.wipeok){const l=S.set.lang;S=fresh();S.set.lang=l;touched=false;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}closeSheet();render();return}
+  if(D.demo){loadDemo();render();celebrate(T('已載入 3 星期示範資料','已載入 3 星期示範資料','Loaded 3 weeks of demo data'));return}
+  if(D.nextday){S.off++;S.tab='today';render();return}
+  if(D.full){if(!S.full.length)S.full.push({day:0,pss10:24,cbi:62,waaq:24,vqP:14,vqO:20,phq9:9,gad7:8});S.full.push({day:day(),pss10:19,cbi:48,waaq:31,vqP:20,vqO:13,phq9:6,gad7:5});if(!S.weekly.length||S.weekly[S.weekly.length-1].who5<13)S.weekly.push({day:day(),pss4:6,who5:14,bother:4});S.tab='prog';render();celebrate(T('已模擬 4 週全面檢查','已模擬 4 週全面檢查','Simulated a 4-weekly full check'));return}
+  if(D.restart){const l=S.set.lang,st=S.set;S=fresh();S.set=st;S.set.lang=l;render();return}
+});
+function composePlanKeep(){const o=O();const cur=$('#plan')?.value;if(cur&&cur!==o.plan){o.plan=cur;return}composePlan()}
+document.addEventListener('input',e=>{const t=e.target,o=S.onb;touched=true;
+  if(t.id==='bother'){o.bother=+t.value;$('#bv').textContent=t.value}
+  if(t.id==='stress')$('#sv').textContent=t.value;
+  if(t.id==='valr')$('#vv').textContent=t.value;
+  if(t.id==='wb'){WK.bother=+t.value;$('#wbv').textContent=t.value}
+  if(t.id==='q1t'){o.q1=t.value;const btn=$('[data-go="8"]');if(btn)btn.disabled=!t.value}
+  if(t.id==='q2t'){o.q2=t.value;const btn=$('[data-go="9"]');if(btn)btn.disabled=!t.value}
+  if(t.id==='tm'){S.set.time=t.value;save()}
+  if(t.id==='wdsel'){S.set.wday=+t.value;save()}
+  if(t.id==='free')o.free=t.value;
+  if(t.id==='plan')o.plan=t.value;
+  if(t.id==='goal')o.goal=t.value;
+});
+document.addEventListener('change',e=>{if(e.target.id==='cons'){S.onb.cons=e.target.checked;render()}});
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov'){closeSheet();render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#ov').classList.contains('show')){closeSheet();render()}});
+render();
+}
+</script>
+</body>
+</html>
